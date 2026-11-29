@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { obtenerOrdenes } from '../../data/ordenesDB.js';
-import { obtenerProductos, obtenerProductosCriticos } from '../../data/productosDB.js';
-import { obtenerUsuarios } from '../../data/usuariosDB.js';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
+import { listarBoletas } from '../../api/ordenesApi.js';
+import { listarUsuarios } from '../../api/usuariosApi.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 const accesos = [
@@ -15,17 +17,38 @@ const accesos = [
 ];
 
 function AdminHomePage() {
-  const pagadas = obtenerOrdenes().filter((o) => o.estado === 'Pagada');
+  const { productos, recargar } = useCatalogo();
+  const [boletas, setBoletas] = useState([]);
+  const [totalUsuarios, setTotalUsuarios] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    recargar(); // el stock puede haber cambiado por compras recientes
+    Promise.all([listarBoletas(), listarUsuarios()]).then(([b, u]) => {
+      if (!activo) return;
+      if (b.ok) setBoletas(b.ordenes);
+      else setError(b.error);
+      // Solo el Administrador puede listar usuarios; si no, se muestra "—"
+      if (u.ok) setTotalUsuarios(u.usuarios.length);
+    });
+    return () => {
+      activo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pagadas = boletas.filter((o) => o.estado === 'Pagada');
   const totalVentas = pagadas.reduce((suma, o) => suma + o.total, 0);
-  const productos = obtenerProductos();
-  const criticos = obtenerProductosCriticos();
-  const usuarios = obtenerUsuarios();
+  const criticos = productos.filter((p) => p.stock <= p.stockCritico);
   const inventario = productos.reduce((suma, p) => suma + p.stock, 0);
 
   return (
     <>
       <h1 className="h3">Dashboard</h1>
       <p className="text-muted">Resumen de las actividades diarias</p>
+
+      <ErrorMessage message={error} />
 
       <div className="row g-3 mb-4">
         <div className="col-12 col-md-4">
@@ -50,7 +73,7 @@ function AdminHomePage() {
           <div className="card bg-warning h-100">
             <div className="card-body">
               <h6>Usuarios</h6>
-              <p className="fs-2 mb-0">{usuarios.length}</p>
+              <p className="fs-2 mb-0">{totalUsuarios ?? '—'}</p>
               <small>Cuentas registradas</small>
             </div>
           </div>

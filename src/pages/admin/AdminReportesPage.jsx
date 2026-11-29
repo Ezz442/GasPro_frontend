@@ -1,9 +1,30 @@
-import { obtenerOrdenes } from '../../data/ordenesDB.js';
-import { obtenerUsuarios } from '../../data/usuariosDB.js';
+import { useEffect, useState } from 'react';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import { listarBoletas } from '../../api/ordenesApi.js';
+import { listarUsuarios } from '../../api/usuariosApi.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 function AdminReportesPage() {
-  const ordenes = obtenerOrdenes();
+  const [ordenes, setOrdenes] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    Promise.all([listarBoletas(), listarUsuarios()]).then(([b, u]) => {
+      if (!activo) return;
+      if (b.ok) setOrdenes(b.ordenes);
+      else setError(b.error);
+      if (u.ok) setUsuarios(u.usuarios);
+      else setError((prev) => prev || u.error);
+      setCargando(false);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   const pagadas = ordenes.filter((o) => o.estado === 'Pagada');
   const fallidas = ordenes.length - pagadas.length;
   const totalVentas = pagadas.reduce((s, o) => s + o.total, 0);
@@ -23,15 +44,18 @@ function AdminReportesPage() {
     .sort((a, b) => b.unidades - a.unidades)
     .slice(0, 5);
 
-  const usuarios = obtenerUsuarios();
   const porTipo = ['Administrador', 'Vendedor', 'Cliente'].map((tipo) => ({
     tipo,
     cantidad: usuarios.filter((u) => u.tipo === tipo).length,
   }));
 
+  if (cargando) return <p className="text-muted">Cargando...</p>;
+
   return (
     <>
       <h1 className="h3 mb-3">Reportes</h1>
+
+      <ErrorMessage message={error} />
 
       <div className="row g-3 mb-4">
         <div className="col-6 col-lg-3">

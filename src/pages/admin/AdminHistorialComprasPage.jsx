@@ -1,22 +1,53 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Badge from '../../components/atoms/Badge.jsx';
-import { buscarUsuarioPorRun } from '../../data/usuariosDB.js';
-import { obtenerOrdenesDeUsuario } from '../../data/ordenesDB.js';
+import { listarUsuarios } from '../../api/usuariosApi.js';
+import { listarBoletas } from '../../api/ordenesApi.js';
 import { formatearPrecio, formatearFecha } from '../../utils/formatters.js';
 
 function AdminHistorialComprasPage() {
   const { run } = useParams();
-  const usuario = buscarUsuarioPorRun(run);
+  const [usuario, setUsuario] = useState(null);
+  const [ordenes, setOrdenes] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    Promise.all([listarUsuarios(), listarBoletas()]).then(([u, b]) => {
+      if (!activo) return;
+      if (!u.ok) {
+        setError(u.error);
+      } else {
+        const encontrado = u.usuarios.find((x) => x.run === run) ?? null;
+        setUsuario(encontrado);
+        if (encontrado && b.ok) {
+          // Compras hechas con su sesion o con su mismo correo
+          setOrdenes(
+            b.ordenes.filter(
+              (o) => o.usuarioId === encontrado.id || o.cliente.correo === encontrado.correo
+            )
+          );
+        } else if (!b.ok) {
+          setError(b.error);
+        }
+      }
+      setCargando(false);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [run]);
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
 
   if (!usuario) {
     return (
       <div className="alert alert-warning">
-        Usuario no encontrado. <Link to="/admin/usuarios">Volver a usuarios</Link>
+        {error || 'Usuario no encontrado.'} <Link to="/admin/usuarios">Volver a usuarios</Link>
       </div>
     );
   }
-
-  const ordenes = obtenerOrdenesDeUsuario(usuario.run, usuario.correo);
 
   return (
     <>
