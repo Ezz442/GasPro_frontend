@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormField from '../../components/molecules/FormField.jsx';
 import Button from '../../components/atoms/Button.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { buscarUsuarioPorRun, registrarUsuario, actualizarUsuario } from '../../data/usuariosDB.js';
+import { listarUsuarios, crearUsuario, actualizarUsuario } from '../../api/usuariosApi.js';
 import { regiones } from '../../data/data.js';
 import { validarCorreo, validarRut, validarClave, validarObligatorio } from '../../utils/validations.js';
 
@@ -21,23 +21,21 @@ const VACIO = {
   direccion: '',
 };
 
-function AdminUsuarioFormPage() {
-  const { run } = useParams();
-  const navigate = useNavigate();
-  const editando = Boolean(run);
-  const existente = editando ? buscarUsuarioPorRun(run) : null;
+// Al editar, la clave queda vacia: si no se escribe una nueva, no se cambia
+const formularioInicial = (existente) => {
+  if (!existente) return VACIO;
+  const region = regiones[existente.region] ? existente.region : REGION_INICIAL;
+  const comuna = regiones[region].includes(existente.comuna) ? existente.comuna : regiones[region][0];
+  return { ...VACIO, ...existente, region, comuna, direccion: existente.direccion ?? '', clave: '' };
+};
 
-  const [form, setForm] = useState(() => existente || VACIO);
+function UsuarioForm({ existente }) {
+  const navigate = useNavigate();
+  const editando = Boolean(existente);
+
+  const [form, setForm] = useState(() => formularioInicial(existente));
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
-
-  if (editando && !existente) {
-    return (
-      <div className="alert alert-warning">
-        Usuario no encontrado. <Link to="/admin/usuarios">Volver a usuarios</Link>
-      </div>
-    );
-  }
 
   const cambiar = (e) => {
     const { name, value } = e.target;
@@ -54,20 +52,23 @@ function AdminUsuarioFormPage() {
     if (!validarObligatorio(form.nombre)) e.nombre = 'El nombre es obligatorio';
     if (!validarObligatorio(form.apellidos)) e.apellidos = 'Los apellidos son obligatorios';
     if (!validarCorreo(form.correo)) e.correo = 'Correo inválido (duoc.cl, profesor.duoc.cl o gmail.com)';
-    if (!validarClave(form.clave)) e.clave = 'La contraseña debe tener entre 6 y 20 caracteres';
+    if ((!editando || form.clave) && !validarClave(form.clave)) {
+      e.clave = 'La contraseña debe tener entre 6 y 20 caracteres';
+    }
     if (!validarObligatorio(form.direccion)) e.direccion = 'La dirección es obligatoria';
     return e;
   };
 
-  const guardar = (ev) => {
+  const guardar = async (ev) => {
     ev.preventDefault();
     const nuevos = validar();
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) return;
 
+    const datos = { ...form, run: form.run.trim().toUpperCase() };
     const resultado = editando
-      ? actualizarUsuario(run, form)
-      : registrarUsuario({ ...form, run: form.run.trim().toUpperCase() });
+      ? await actualizarUsuario(existente.id, datos)
+      : await crearUsuario(datos);
     if (!resultado.ok) {
       setErrorGeneral(resultado.error);
       return;
@@ -97,7 +98,15 @@ function AdminUsuarioFormPage() {
             <FormField id="correo" label="Correo" type="email" value={form.correo} onChange={cambiar} error={errores.correo} required />
           </div>
           <div className="col-md-6">
-            <FormField id="clave" label="Contraseña" type="password" value={form.clave} onChange={cambiar} error={errores.clave} required />
+            <FormField
+              id="clave"
+              label={editando ? 'Contraseña (vacía = no cambiarla)' : 'Contraseña'}
+              type="password"
+              value={form.clave}
+              onChange={cambiar}
+              error={errores.clave}
+              required={!editando}
+            />
           </div>
           <div className="col-md-6">
             <FormField id="region" label="Región" options={Object.keys(regiones)} value={form.region} onChange={cambiar} />
@@ -116,6 +125,40 @@ function AdminUsuarioFormPage() {
       </form>
     </>
   );
+}
+
+// Al editar se busca el usuario por RUN en la lista que entrega la API
+function AdminUsuarioFormPage() {
+  const { run } = useParams();
+  const [existente, setExistente] = useState(null);
+  const [cargando, setCargando] = useState(Boolean(run));
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!run) return undefined;
+    let activo = true;
+    listarUsuarios().then((r) => {
+      if (!activo) return;
+      if (r.ok) setExistente(r.usuarios.find((u) => u.run === run) ?? null);
+      else setError(r.error);
+      setCargando(false);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [run]);
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
+
+  if (run && !existente) {
+    return (
+      <div className="alert alert-warning">
+        {error || 'Usuario no encontrado.'} <Link to="/admin/usuarios">Volver a usuarios</Link>
+      </div>
+    );
+  }
+
+  return <UsuarioForm key={run ?? 'nuevo'} existente={existente} />;
 }
 
 export default AdminUsuarioFormPage;
