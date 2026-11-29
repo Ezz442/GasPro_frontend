@@ -1,11 +1,5 @@
-import { useCallback, useState } from 'react';
-import {
-  obtenerProductos,
-  crearProducto,
-  actualizarProducto,
-  eliminarProducto,
-  precioFinal,
-} from '../data/productosDB.js';
+import { precioFinal } from '../data/productosDB.js';
+import { useCatalogo } from './useCatalogo.js';
 
 // Filtros de búsqueda: texto, categoría y orden
 export function filtrarProductos(productos, { texto = '', categoria = '', orden = '' } = {}) {
@@ -26,38 +20,10 @@ export function filtrarProductos(productos, { texto = '', categoria = '', orden 
   return lista;
 }
 
-// Conecta la "base de datos" simulada con los componentes (estado en tiempo real)
+const pendiente = async () => ({ ok: false, error: 'Se conecta a la API en el siguiente paso' });
+
+// Los productos vienen de la API (a traves del CatalogoContext)
 export function useProductos() {
-  const [productos, setProductos] = useState(() => obtenerProductos());
-
-  const recargar = useCallback(() => setProductos(obtenerProductos()), []);
-
-  const crear = useCallback(
-    (producto) => {
-      const resultado = crearProducto(producto);
-      recargar();
-      return resultado;
-    },
-    [recargar]
-  );
-
-  const actualizar = useCallback(
-    (codigo, cambios) => {
-      const resultado = actualizarProducto(codigo, cambios);
-      recargar();
-      return resultado;
-    },
-    [recargar]
-  );
-
-  const eliminar = useCallback(
-    (codigo) => {
-      const resultado = eliminarProducto(codigo);
-      recargar();
-      return resultado;
-    },
-    [recargar]
-  );
-
-  return { productos, recargar, crear, actualizar, eliminar };
+  const { productos, cargando, error, recargar } = useCatalogo();
+  return { productos, cargando, error, recargar, crear: pendiente, actualizar: pendiente, eliminar: pendiente };
 }

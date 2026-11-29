@@ -1,14 +1,17 @@
 import { Link, useParams } from 'react-router-dom';
 import ProductList from '../../components/organisms/ProductList.jsx';
 import { useProductos } from '../../hooks/useProductos.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { useCart } from '../../hooks/useCart.js';
-import { obtenerCategoria } from '../../data/categoriasDB.js';
 
 function CategoriaDetallePage() {
   const { id } = useParams();
   const { productos } = useProductos();
+  const { categorias, cargando } = useCatalogo();
   const { agregar } = useCart();
-  const categoria = obtenerCategoria(id);
+  const categoria = categorias.find((c) => String(c.id) === id);
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
 
   if (!categoria) {
     return (

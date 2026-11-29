@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import SearchBar from '../molecules/SearchBar.jsx';
 import { useCart } from '../../hooks/useCart.js';
 import { useAuth } from '../../hooks/useAuth.js';
-import { obtenerCategorias } from '../../data/categoriasDB.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 const claseLink = ({ isActive }) => `nav-link ${isActive ? 'active fw-bold' : ''}`;
@@ -14,7 +14,7 @@ function Navbar() {
   const navigate = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [categoriasAbierto, setCategoriasAbierto] = useState(false);
-  const categorias = obtenerCategorias();
+  const { categorias } = useCatalogo();
 
   const buscar = (texto) => {
     navigate(texto ? `/productos?q=${encodeURIComponent(texto)}` : '/productos');

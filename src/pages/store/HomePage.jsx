@@ -4,7 +4,7 @@ import CategoryCard from '../../components/molecules/CategoryCard.jsx';
 import ProductList from '../../components/organisms/ProductList.jsx';
 import { useProductos } from '../../hooks/useProductos.js';
 import { useCart } from '../../hooks/useCart.js';
-import { obtenerCategorias } from '../../data/categoriasDB.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { zonas } from '../../data/data.js';
 
 const slides = [
@@ -16,7 +16,7 @@ const slides = [
 function HomePage() {
   const { productos } = useProductos();
   const { agregar } = useCart();
-  const categorias = obtenerCategorias();
+  const { categorias } = useCatalogo();
 
   return (
     <>

@@ -4,17 +4,21 @@ import Button from '../../components/atoms/Button.jsx';
 import Price from '../../components/atoms/Price.jsx';
 import Badge from '../../components/atoms/Badge.jsx';
 import { useCart } from '../../hooks/useCart.js';
-import { obtenerProducto, precioFinal } from '../../data/productosDB.js';
+import { useProductos } from '../../hooks/useProductos.js';
+import { precioFinal } from '../../data/productosDB.js';
 import { imagenesProductos } from '../../data/data.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 function DetalleProductoPage() {
   const { codigo } = useParams();
   const { agregar } = useCart();
+  const { productos, cargando } = useProductos();
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
 
-  const producto = obtenerProducto(codigo);
+  const producto = productos.find((p) => p.codigo === codigo);
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
 
   if (!producto) {
     return (

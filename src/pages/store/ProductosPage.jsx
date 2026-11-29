@@ -3,13 +3,13 @@ import ProductList from '../../components/organisms/ProductList.jsx';
 import FormField from '../../components/molecules/FormField.jsx';
 import { useProductos, filtrarProductos } from '../../hooks/useProductos.js';
 import { useCart } from '../../hooks/useCart.js';
-import { obtenerCategorias } from '../../data/categoriasDB.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 
 function ProductosPage() {
   const [params, setParams] = useSearchParams();
   const { productos } = useProductos();
   const { agregar } = useCart();
-  const categorias = obtenerCategorias();
+  const { categorias } = useCatalogo();
 
   const texto = params.get('q') || '';
   const categoria = params.get('categoria') || '';
