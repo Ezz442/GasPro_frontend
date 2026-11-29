@@ -1,13 +1,14 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 
+// "roles": quién ve cada sección (según el Anexo 1)
 const secciones = [
-  { to: '/admin', texto: 'Dashboard', icono: '📊', end: true },
-  { to: '/admin/ordenes', texto: 'Órdenes', icono: '🧾' },
-  { to: '/admin/productos', texto: 'Productos', icono: '📦' },
-  { to: '/admin/categorias', texto: 'Categorías', icono: '🏷️' },
-  { to: '/admin/usuarios', texto: 'Usuarios', icono: '👥' },
-  { to: '/admin/reportes', texto: 'Reportes', icono: '📈' },
+  { to: '/admin', texto: 'Dashboard', icono: '📊', end: true, roles: ['Administrador'] },
+  { to: '/admin/ordenes', texto: 'Órdenes', icono: '🧾', roles: ['Administrador', 'Vendedor'] },
+  { to: '/admin/productos', texto: 'Productos', icono: '📦', roles: ['Administrador', 'Vendedor'] },
+  { to: '/admin/categorias', texto: 'Categorías', icono: '🏷️', roles: ['Administrador'] },
+  { to: '/admin/usuarios', texto: 'Usuarios', icono: '👥', roles: ['Administrador'] },
+  { to: '/admin/reportes', texto: 'Reportes', icono: '📈', roles: ['Administrador'] },
 ];
 
 const claseLink = ({ isActive }) =>
@@ -16,6 +17,7 @@ const claseLink = ({ isActive }) =>
 function AdminSidebar() {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
+  const esAdministrador = usuario?.tipo === 'Administrador';
 
   const cerrarSesion = () => {
     logout();
@@ -30,23 +32,29 @@ function AdminSidebar() {
       </p>
 
       <div className="list-group mb-3">
-        {secciones.map((s) => (
-          <NavLink key={s.to} to={s.to} end={s.end} className={claseLink}>
-            {s.icono} {s.texto}
-          </NavLink>
-        ))}
+        {secciones
+          .filter((s) => s.roles.includes(usuario?.tipo))
+          .map((s) => (
+            <NavLink key={s.to} to={s.to} end={s.end} className={claseLink}>
+              {s.icono} {s.texto}
+            </NavLink>
+          ))}
       </div>
 
-      <div className="list-group mb-3">
-        <NavLink to="/admin/perfil" className={claseLink}>
-          👤 Perfil
-        </NavLink>
-      </div>
+      {esAdministrador && (
+        <div className="list-group mb-3">
+          <NavLink to="/admin/perfil" className={claseLink}>
+            👤 Perfil
+          </NavLink>
+        </div>
+      )}
 
       <div className="d-grid gap-2">
-        <Link to="/" className="btn btn-dark btn-sm">
-          🏪 Tienda
-        </Link>
+        {esAdministrador && (
+          <Link to="/" className="btn btn-dark btn-sm">
+            🏪 Tienda
+          </Link>
+        )}
         <button type="button" className="btn btn-danger btn-sm" onClick={cerrarSesion}>
           Cerrar sesión
         </button>

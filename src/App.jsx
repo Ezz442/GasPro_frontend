@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import StoreLayout from './components/layout/StoreLayout.jsx';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
+import { useAuth } from './hooks/useAuth.js';
 
 // Tienda
 import HomePage from './pages/store/HomePage.jsx';
@@ -27,6 +28,7 @@ import AdminHomePage from './pages/admin/AdminHomePage.jsx';
 import AdminOrdenesPage from './pages/admin/AdminOrdenesPage.jsx';
 import AdminBoletaPage from './pages/admin/AdminBoletaPage.jsx';
 import AdminProductosPage from './pages/admin/AdminProductosPage.jsx';
+import AdminProductoDetallePage from './pages/admin/AdminProductoDetallePage.jsx';
 import AdminProductoFormPage from './pages/admin/AdminProductoFormPage.jsx';
 import AdminProductosCriticosPage from './pages/admin/AdminProductosCriticosPage.jsx';
 import AdminReportesProductosPage from './pages/admin/AdminReportesProductosPage.jsx';
@@ -37,6 +39,12 @@ import AdminUsuarioFormPage from './pages/admin/AdminUsuarioFormPage.jsx';
 import AdminHistorialComprasPage from './pages/admin/AdminHistorialComprasPage.jsx';
 import AdminReportesPage from './pages/admin/AdminReportesPage.jsx';
 import AdminPerfilPage from './pages/admin/AdminPerfilPage.jsx';
+
+// El Vendedor no tiene dashboard: su pantalla de inicio es la lista de órdenes
+function InicioAdmin() {
+  const { usuario } = useAuth();
+  return usuario?.tipo === 'Vendedor' ? <Navigate to="/admin/ordenes" replace /> : <AdminHomePage />;
+}
 
 function App() {
   return (
@@ -61,7 +69,7 @@ function App() {
         <Route path="/pago-error" element={<PagoErrorPage />} />
       </Route>
 
-      {/* ===== ADMINISTRADOR (protegida por rol) ===== */}
+      {/* ===== ADMIN (Administrador y Vendedor; el Cliente no entra) ===== */}
       <Route
         path="/admin"
         element={
@@ -70,23 +78,30 @@ function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<AdminHomePage />} />
+        <Route index element={<InicioAdmin />} />
+
+        {/* Visibles para Administrador y Vendedor (el Vendedor solo consulta) */}
         <Route path="ordenes" element={<AdminOrdenesPage />} />
         <Route path="ordenes/:id" element={<AdminBoletaPage />} />
         <Route path="productos" element={<AdminProductosPage />} />
-        <Route path="productos/nuevo" element={<AdminProductoFormPage />} />
-        <Route path="productos/criticos" element={<AdminProductosCriticosPage />} />
-        <Route path="productos/reportes" element={<AdminReportesProductosPage />} />
-        <Route path="productos/:codigo/editar" element={<AdminProductoFormPage />} />
-        <Route path="categorias" element={<AdminCategoriasPage />} />
-        <Route path="categorias/nueva" element={<AdminCategoriaFormPage />} />
-        <Route path="categorias/:id/editar" element={<AdminCategoriaFormPage />} />
-        <Route path="usuarios" element={<AdminUsuariosPage />} />
-        <Route path="usuarios/nuevo" element={<AdminUsuarioFormPage />} />
-        <Route path="usuarios/:run/editar" element={<AdminUsuarioFormPage />} />
-        <Route path="usuarios/:run/historial" element={<AdminHistorialComprasPage />} />
-        <Route path="reportes" element={<AdminReportesPage />} />
-        <Route path="perfil" element={<AdminPerfilPage />} />
+        <Route path="productos/:codigo" element={<AdminProductoDetallePage />} />
+
+        {/* Solo Administrador: si un Vendedor entra por URL, vuelve a Órdenes */}
+        <Route element={<ProtectedRoute roles={['Administrador']} redirigirA="/admin/ordenes" />}>
+          <Route path="productos/nuevo" element={<AdminProductoFormPage />} />
+          <Route path="productos/criticos" element={<AdminProductosCriticosPage />} />
+          <Route path="productos/reportes" element={<AdminReportesProductosPage />} />
+          <Route path="productos/:codigo/editar" element={<AdminProductoFormPage />} />
+          <Route path="categorias" element={<AdminCategoriasPage />} />
+          <Route path="categorias/nueva" element={<AdminCategoriaFormPage />} />
+          <Route path="categorias/:id/editar" element={<AdminCategoriaFormPage />} />
+          <Route path="usuarios" element={<AdminUsuariosPage />} />
+          <Route path="usuarios/nuevo" element={<AdminUsuarioFormPage />} />
+          <Route path="usuarios/:run/editar" element={<AdminUsuarioFormPage />} />
+          <Route path="usuarios/:run/historial" element={<AdminHistorialComprasPage />} />
+          <Route path="reportes" element={<AdminReportesPage />} />
+          <Route path="perfil" element={<AdminPerfilPage />} />
+        </Route>
       </Route>
 
       {/* Cualquier ruta desconocida vuelve al inicio */}
