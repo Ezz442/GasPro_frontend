@@ -3,32 +3,25 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormField from '../../components/molecules/FormField.jsx';
 import Button from '../../components/atoms/Button.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { obtenerCategoria, crearCategoria, actualizarCategoria } from '../../data/categoriasDB.js';
+import { useCategorias } from '../../hooks/useCategorias.js';
 import { validarObligatorio } from '../../utils/validations.js';
 
-function AdminCategoriaFormPage() {
-  const { id } = useParams();
+function CategoriaForm({ existente }) {
   const navigate = useNavigate();
-  const editando = Boolean(id);
-  const existente = editando ? obtenerCategoria(id) : null;
+  const { crear, actualizar } = useCategorias();
+  const editando = Boolean(existente);
 
-  const [form, setForm] = useState(
-    () => existente || { nombre: '', descripcion: '', icono: '📦' }
+  const [form, setForm] = useState(() =>
+    existente
+      ? { nombre: existente.nombre, descripcion: existente.descripcion ?? '', icono: existente.icono ?? '📦' }
+      : { nombre: '', descripcion: '', icono: '📦' }
   );
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
 
-  if (editando && !existente) {
-    return (
-      <div className="alert alert-warning">
-        Categoría no encontrada. <Link to="/admin/categorias">Volver a categorías</Link>
-      </div>
-    );
-  }
-
   const cambiar = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  const guardar = (ev) => {
+  const guardar = async (ev) => {
     ev.preventDefault();
     const nuevos = {};
     if (!validarObligatorio(form.nombre)) nuevos.nombre = 'El nombre es obligatorio';
@@ -36,8 +29,9 @@ function AdminCategoriaFormPage() {
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) return;
 
+    // Formato que espera la API (CategoriaRequest)
     const datos = { nombre: form.nombre.trim(), descripcion: form.descripcion.trim(), icono: form.icono || '📦' };
-    const resultado = editando ? actualizarCategoria(id, datos) : crearCategoria(datos);
+    const resultado = editando ? await actualizar(existente.id, datos) : await crear(datos);
     if (!resultado.ok) {
       setErrorGeneral(resultado.error);
       return;
@@ -62,6 +56,25 @@ function AdminCategoriaFormPage() {
       </form>
     </>
   );
+}
+
+// Espera a que el catalogo cargue antes de mostrar el formulario
+function AdminCategoriaFormPage() {
+  const { id } = useParams();
+  const { categorias, cargando } = useCategorias();
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
+
+  const existente = id ? categorias.find((c) => String(c.id) === id) : null;
+  if (id && !existente) {
+    return (
+      <div className="alert alert-warning">
+        Categoría no encontrada. <Link to="/admin/categorias">Volver a categorías</Link>
+      </div>
+    );
+  }
+
+  return <CategoriaForm key={id ?? 'nueva'} existente={existente} />;
 }
 
 export default AdminCategoriaFormPage;

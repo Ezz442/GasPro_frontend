@@ -1,5 +1,6 @@
 import { precioFinal } from '../data/productosDB.js';
 import { useCatalogo } from './useCatalogo.js';
+import { crearProducto, actualizarProducto, eliminarProducto, ejecutar } from '../api/catalogoApi.js';
 
 // Filtros de búsqueda: texto, categoría y orden
 export function filtrarProductos(productos, { texto = '', categoria = '', orden = '' } = {}) {
@@ -20,10 +21,26 @@ export function filtrarProductos(productos, { texto = '', categoria = '', orden 
   return lista;
 }
 
-const pendiente = async () => ({ ok: false, error: 'Se conecta a la API en el siguiente paso' });
+const noEncontrado = { ok: false, error: 'Producto no encontrado' };
 
-// Los productos vienen de la API (a traves del CatalogoContext)
+// Los productos vienen de la API (a traves del CatalogoContext).
+// La API edita y borra por id numerico, asi que se busca el producto por codigo.
 export function useProductos() {
   const { productos, cargando, error, recargar } = useCatalogo();
-  return { productos, cargando, error, recargar, crear: pendiente, actualizar: pendiente, eliminar: pendiente };
+
+  const crear = (datos) => ejecutar(() => crearProducto(datos), recargar);
+
+  const actualizar = async (codigo, datos) => {
+    const p = productos.find((x) => x.codigo === codigo);
+    if (!p) return noEncontrado;
+    return ejecutar(() => actualizarProducto(p.id, datos), recargar);
+  };
+
+  const eliminar = async (codigo) => {
+    const p = productos.find((x) => x.codigo === codigo);
+    if (!p) return noEncontrado;
+    return ejecutar(() => eliminarProducto(p.id), recargar);
+  };
+
+  return { productos, cargando, error, recargar, crear, actualizar, eliminar };
 }

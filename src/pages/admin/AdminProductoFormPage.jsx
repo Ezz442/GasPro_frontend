@@ -3,16 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import FormField from '../../components/molecules/FormField.jsx';
 import Button from '../../components/atoms/Button.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { obtenerProducto, crearProducto, actualizarProducto } from '../../data/productosDB.js';
-import { obtenerCategorias } from '../../data/categoriasDB.js';
+import { useProductos } from '../../hooks/useProductos.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { validarObligatorio, validarNumeroNoNegativo } from '../../utils/validations.js';
-
-const CAMPOS_NUMERICOS = ['precioResidencial', 'precioComercial', 'stock', 'stockCritico', 'descuento'];
 
 const VACIO = {
   codigo: '',
   nombre: '',
-  categoria: '',
+  categoriaId: '',
   descripcion: '',
   unidad: 'Unidad',
   precioResidencial: '',
@@ -22,36 +20,29 @@ const VACIO = {
   descuento: '0',
 };
 
-function AdminProductoFormPage() {
-  const { codigo } = useParams();
+function ProductoForm({ existente, categorias }) {
   const navigate = useNavigate();
-  const editando = Boolean(codigo);
-  const categorias = obtenerCategorias();
-  const existente = editando ? obtenerProducto(codigo) : null;
+  const { crear, actualizar } = useProductos();
+  const editando = Boolean(existente);
 
   const [form, setForm] = useState(() =>
     existente
-      ? Object.fromEntries(Object.entries({ ...VACIO, ...existente }).map(([k, v]) => [k, String(v)]))
-      : { ...VACIO, categoria: categorias[0]?.nombre || '' }
+      ? Object.fromEntries(Object.keys(VACIO).map((k) => [k, String(existente[k] ?? VACIO[k])]))
+      : { ...VACIO, categoriaId: categorias[0] ? String(categorias[0].id) : '' }
   );
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
-
-  if (editando && !existente) {
-    return (
-      <div className="alert alert-warning">
-        Producto no encontrado. <Link to="/admin/productos">Volver a productos</Link>
-      </div>
-    );
-  }
 
   const cambiar = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const validar = () => {
     const e = {};
-    if (!editando && !validarObligatorio(form.codigo)) e.codigo = 'El código es obligatorio';
+    if (!editando) {
+      if (!validarObligatorio(form.codigo)) e.codigo = 'El código es obligatorio';
+      else if (form.codigo.trim().length > 10) e.codigo = 'El código admite máximo 10 caracteres';
+    }
     if (!validarObligatorio(form.nombre)) e.nombre = 'El nombre es obligatorio';
-    if (!validarObligatorio(form.categoria)) e.categoria = 'Selecciona una categoría';
+    if (!validarObligatorio(form.categoriaId)) e.categoriaId = 'Selecciona una categoría';
     if (!validarObligatorio(form.descripcion)) e.descripcion = 'La descripción es obligatoria';
     ['precioResidencial', 'precioComercial', 'stock', 'stockCritico'].forEach((campo) => {
       if (!validarNumeroNoNegativo(form[campo])) e[campo] = 'Ingresa un número válido (0 o mayor)';
@@ -61,19 +52,28 @@ function AdminProductoFormPage() {
     return e;
   };
 
-  const guardar = (ev) => {
+  const guardar = async (ev) => {
     ev.preventDefault();
     const nuevos = validar();
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) return;
 
-    const producto = { ...form };
-    CAMPOS_NUMERICOS.forEach((c) => {
-      producto[c] = Number(form[c]);
-    });
-    producto.codigo = form.codigo.trim().toUpperCase();
+    // Formato que espera la API (ProductoRequest)
+    const datos = {
+      codigo: form.codigo.trim().toUpperCase(),
+      nombre: form.nombre.trim(),
+      descripcion: form.descripcion.trim(),
+      unidad: form.unidad,
+      precioResidencial: Number(form.precioResidencial),
+      precioComercial: Number(form.precioComercial),
+      stock: Number(form.stock),
+      stockCritico: Number(form.stockCritico),
+      descuento: Number(form.descuento),
+      imagen: existente?.imagen ?? null,
+      categoriaId: Number(form.categoriaId),
+    };
 
-    const resultado = editando ? actualizarProducto(codigo, producto) : crearProducto(producto);
+    const resultado = editando ? await actualizar(existente.codigo, datos) : await crear(datos);
     if (!resultado.ok) {
       setErrorGeneral(resultado.error);
       return;
@@ -83,7 +83,7 @@ function AdminProductoFormPage() {
 
   return (
     <>
-      <h1 className="h3 mb-3">{editando ? `Editar producto ${codigo}` : 'Nuevo producto'}</h1>
+      <h1 className="h3 mb-3">{editando ? `Editar producto ${existente.codigo}` : 'Nuevo producto'}</h1>
       <form onSubmit={guardar} noValidate className="card card-body shadow-sm">
         <ErrorMessage message={errorGeneral} />
         <div className="row">
@@ -95,12 +95,12 @@ function AdminProductoFormPage() {
           </div>
           <div className="col-md-6">
             <FormField
-              id="categoria"
+              id="categoriaId"
               label="Categoría"
-              options={categorias.map((c) => c.nombre)}
-              value={form.categoria}
+              options={categorias.map((c) => ({ value: String(c.id), label: c.nombre }))}
+              value={form.categoriaId}
               onChange={cambiar}
-              error={errores.categoria}
+              error={errores.categoriaId}
               required
             />
           </div>
@@ -135,6 +135,26 @@ function AdminProductoFormPage() {
       </form>
     </>
   );
+}
+
+// Espera a que el catalogo cargue antes de mostrar el formulario
+function AdminProductoFormPage() {
+  const { codigo } = useParams();
+  const { productos, cargando } = useProductos();
+  const { categorias } = useCatalogo();
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
+
+  const existente = codigo ? productos.find((p) => p.codigo === codigo) : null;
+  if (codigo && !existente) {
+    return (
+      <div className="alert alert-warning">
+        Producto no encontrado. <Link to="/admin/productos">Volver a productos</Link>
+      </div>
+    );
+  }
+
+  return <ProductoForm key={codigo ?? 'nuevo'} existente={existente} categorias={categorias} />;
 }
 
 export default AdminProductoFormPage;

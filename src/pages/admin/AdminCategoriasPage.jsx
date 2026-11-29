@@ -2,24 +2,21 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../components/atoms/Button.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { obtenerCategorias, eliminarCategoria } from '../../data/categoriasDB.js';
-import { obtenerProductos } from '../../data/productosDB.js';
+import { useCategorias } from '../../hooks/useCategorias.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 
 function AdminCategoriasPage() {
-  const [categorias, setCategorias] = useState(() => obtenerCategorias());
+  const { categorias, cargando, eliminar } = useCategorias();
+  const { productos } = useCatalogo();
   const [error, setError] = useState('');
-  const productos = obtenerProductos();
 
-  const borrar = (c) => {
+  const borrar = async (c) => {
     if (!window.confirm(`¿Eliminar la categoría "${c.nombre}"?`)) return;
-    const resultado = eliminarCategoria(c.id);
-    if (!resultado.ok) {
-      setError(resultado.error);
-      return;
-    }
-    setError('');
-    setCategorias(obtenerCategorias());
+    const resultado = await eliminar(c.id);
+    setError(resultado.ok ? '' : resultado.error);
   };
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
 
   return (
     <>
