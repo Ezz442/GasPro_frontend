@@ -8,8 +8,8 @@ function RegistroPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
-  const enviar = (datos) => {
-    const resultado = registrar(datos);
+  const enviar = async (datos) => {
+    const resultado = await registrar(datos);
     if (!resultado.ok) {
       setError(resultado.error);
       return;

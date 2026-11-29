@@ -3,17 +3,15 @@ import FormField from '../../components/molecules/FormField.jsx';
 import Button from '../../components/atoms/Button.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
-import { buscarUsuarioPorRun } from '../../data/usuariosDB.js';
 import { validarObligatorio } from '../../utils/validations.js';
 
 function AdminPerfilPage() {
   const { usuario, actualizarPerfil } = useAuth();
-  const perfil = buscarUsuarioPorRun(usuario.run);
 
   const [form, setForm] = useState({
-    nombre: perfil?.nombre || '',
-    apellidos: perfil?.apellidos || '',
-    direccion: perfil?.direccion || '',
+    nombre: usuario.nombre || '',
+    apellidos: usuario.apellidos || '',
+    direccion: usuario.direccion || '',
   });
   const [errores, setErrores] = useState({});
   const [guardado, setGuardado] = useState(false);
@@ -24,7 +22,7 @@ function AdminPerfilPage() {
     setGuardado(false);
   };
 
-  const guardar = (ev) => {
+  const guardar = async (ev) => {
     ev.preventDefault();
     const nuevos = {};
     if (!validarObligatorio(form.nombre)) nuevos.nombre = 'El nombre es obligatorio';
@@ -33,7 +31,7 @@ function AdminPerfilPage() {
     setErrores(nuevos);
     if (Object.keys(nuevos).length > 0) return;
 
-    const resultado = actualizarPerfil(form);
+    const resultado = await actualizarPerfil(form);
     if (!resultado.ok) {
       setErrorGeneral(resultado.error);
       return;

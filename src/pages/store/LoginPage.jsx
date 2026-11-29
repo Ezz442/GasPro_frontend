@@ -8,8 +8,8 @@ function LoginPage() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
-  const enviar = (correo, clave) => {
-    const resultado = login(correo, clave);
+  const enviar = async (correo, clave) => {
+    const resultado = await login(correo, clave);
     if (!resultado.ok) {
       setError(resultado.error);
       return;
