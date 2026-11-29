@@ -1,11 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import OrderSummary from '../../components/organisms/OrderSummary.jsx';
-import { obtenerOrden, obtenerUltimaOrden } from '../../data/ordenesDB.js';
+import { leerUltimaOrden } from '../../api/ordenesApi.js';
 
 function PagoCorrectoPage() {
   const location = useLocation();
-  const id = location.state?.ordenId;
-  const orden = (id != null ? obtenerOrden(id) : null) || obtenerUltimaOrden();
+  const orden = location.state?.orden ?? leerUltimaOrden();
 
   if (!orden) {
     return <div className="alert alert-warning">No hay una orden para mostrar.</div>;

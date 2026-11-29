@@ -1,15 +1,33 @@
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import OrderSummary from '../../components/organisms/OrderSummary.jsx';
-import { obtenerOrden } from '../../data/ordenesDB.js';
+import { obtenerBoleta } from '../../api/ordenesApi.js';
 
 function AdminBoletaPage() {
   const { id } = useParams();
-  const orden = obtenerOrden(id);
+  const [orden, setOrden] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    obtenerBoleta(id).then((r) => {
+      if (!activo) return;
+      if (r.ok) setOrden(r.orden);
+      else setError(r.error);
+      setCargando(false);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [id]);
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
 
   if (!orden) {
     return (
       <div className="alert alert-warning">
-        Orden no encontrada. <Link to="/admin/ordenes">Volver a órdenes</Link>
+        {error || 'Orden no encontrada.'} <Link to="/admin/ordenes">Volver a órdenes</Link>
       </div>
     );
   }

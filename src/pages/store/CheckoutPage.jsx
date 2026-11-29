@@ -1,18 +1,22 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import CheckoutForm from '../../components/organisms/CheckoutForm.jsx';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import { useCart } from '../../hooks/useCart.js';
 import { useAuth } from '../../hooks/useAuth.js';
-import { crearOrden } from '../../data/ordenesDB.js';
-import { descontarStock } from '../../data/productosDB.js';
-import { buscarUsuarioPorRun } from '../../data/usuariosDB.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
+import { crearBoleta, guardarUltimaOrden } from '../../api/ordenesApi.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 function CheckoutPage() {
   const { items, total, vaciar } = useCart();
   const { usuario } = useAuth();
+  const { recargar } = useCatalogo();
   const navigate = useNavigate();
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
 
-  if (items.length === 0) {
+  if (items.length === 0 && !enviando) {
     return (
       <div className="alert alert-info">
         No hay productos para pagar. <Link to="/productos">Ir a productos</Link>
@@ -20,45 +24,39 @@ function CheckoutPage() {
     );
   }
 
-  // Si hay sesión iniciada, los datos del cliente se precargan automáticamente
-  const perfil = usuario ? buscarUsuarioPorRun(usuario.run) : null;
-  const datosIniciales = perfil
+  // Si hay sesión iniciada, los datos del cliente se precargan desde la sesión
+  const datosIniciales = usuario
     ? {
-        nombre: perfil.nombre,
-        apellidos: perfil.apellidos,
-        correo: perfil.correo,
-        calle: perfil.direccion,
-        region: perfil.region,
-        comuna: perfil.comuna,
+        nombre: usuario.nombre,
+        apellidos: usuario.apellidos,
+        correo: usuario.correo,
+        calle: usuario.direccion ?? '',
+        region: usuario.region ?? '',
+        comuna: usuario.comuna ?? '',
       }
     : {};
 
-  const pagar = (datos) => {
-    const exito = datos.metodoPago !== 'rechazado';
+  const pagar = async (datos) => {
+    if (enviando) return;
+    setEnviando(true);
+    setError('');
 
-    const orden = crearOrden({
-      usuarioRun: usuario?.run ?? null,
-      cliente: { nombre: datos.nombre, apellidos: datos.apellidos, correo: datos.correo },
-      direccion: {
-        calle: datos.calle,
-        departamento: datos.departamento,
-        region: datos.region,
-        comuna: datos.comuna,
-        indicaciones: datos.indicaciones,
-      },
-      entrega: datos.entrega,
-      metodoPago: datos.metodoPago,
-      items: items.map(({ codigo, nombre, precio, cantidad }) => ({ codigo, nombre, precio, cantidad })),
-      total,
-      estado: exito ? 'Pagada' : 'Pago fallido',
-    });
+    const resultado = await crearBoleta(datos, items);
+    if (!resultado.ok) {
+      setError(resultado.error);
+      setEnviando(false);
+      return;
+    }
 
-    if (exito) {
-      items.forEach((i) => descontarStock(i.codigo, i.cantidad));
+    const orden = resultado.orden;
+    guardarUltimaOrden(orden);
+
+    if (orden.estado === 'Pagada') {
       vaciar();
-      navigate('/pago-exitoso', { state: { ordenId: orden.id } });
+      await recargar(); // el stock ya lo descontó el servidor: se refresca el catálogo
+      navigate('/pago-exitoso', { state: { orden } });
     } else {
-      navigate('/pago-error', { state: { ordenId: orden.id } });
+      navigate('/pago-error', { state: { orden } });
     }
   };
 
@@ -98,6 +96,7 @@ function CheckoutPage() {
               </table>
             </div>
 
+            <ErrorMessage message={error} />
             <CheckoutForm total={total} datosIniciales={datosIniciales} onSubmit={pagar} />
           </div>
         </div>

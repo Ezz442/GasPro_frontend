@@ -1,16 +1,37 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Badge from '../../components/atoms/Badge.jsx';
-import { obtenerOrdenes } from '../../data/ordenesDB.js';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import { listarBoletas } from '../../api/ordenesApi.js';
 import { formatearPrecio, formatearFecha } from '../../utils/formatters.js';
 
 function AdminOrdenesPage() {
-  const ordenes = [...obtenerOrdenes()].reverse(); // las más recientes primero
+  const [ordenes, setOrdenes] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+    listarBoletas().then((r) => {
+      if (!activo) return;
+      if (r.ok) setOrdenes(r.ordenes); // la API ya las entrega de la mas reciente a la mas antigua
+      else setError(r.error);
+      setCargando(false);
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   return (
     <>
       <h1 className="h3 mb-3">Órdenes / Boletas</h1>
 
-      {ordenes.length === 0 ? (
+      <ErrorMessage message={error} />
+
+      {cargando ? (
+        <p className="text-muted">Cargando...</p>
+      ) : ordenes.length === 0 && !error ? (
         <div className="alert alert-info">Aún no hay órdenes registradas.</div>
       ) : (
         <div className="table-responsive">
