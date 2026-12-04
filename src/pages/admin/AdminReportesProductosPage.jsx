@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
-import { obtenerProductos, obtenerProductosCriticos } from '../../data/productosDB.js';
-import { obtenerCategorias } from '../../data/categoriasDB.js';
+import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 function AdminReportesProductosPage() {
-  const productos = obtenerProductos();
-  const criticos = obtenerProductosCriticos();
-  const categorias = obtenerCategorias();
+   const { productos, categorias, cargando, error } = useCatalogo();
+
+  if (cargando) return <p className="text-muted">Cargando...</p>;
+  if (error) return <div className="alert alert-danger">{error}</div>;
+
+  const criticos = productos.filter((p) => p.stock <= p.stockCritico);
 
   const filas = categorias.map((c) => {
     const delaCategoria = productos.filter((p) => p.categoria === c.nombre);
