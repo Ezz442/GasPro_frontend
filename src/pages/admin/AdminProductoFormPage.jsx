@@ -31,10 +31,16 @@ function ProductoForm({ existente, categorias }) {
       ? Object.fromEntries(Object.keys(VACIO).map((k) => [k, String(existente[k] ?? VACIO[k])]))
       : { ...VACIO, categoriaId: categorias[0] ? String(categorias[0].id) : '' }
   );
-  const [errores, setErrores] = useState({});
+  const [tocados, setTocados] = useState({});
+  const [enviado, setEnviado] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState('');
 
-  const cambiar = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const cambiar = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setTocados((prev) => ({ ...prev, [name]: true }));
+    setErrorGeneral('');
+  };
 
   const validar = () => {
     const e = {};
@@ -59,11 +65,16 @@ function ProductoForm({ existente, categorias }) {
     return e;
   };
 
+  // Se valida en cada cambio; cada error se muestra si el campo ya fue editado o si se intentó guardar
+  const todos = validar();
+  const errores = Object.fromEntries(
+    Object.entries(todos).filter(([campo]) => enviado || tocados[campo])
+  );
+
   const guardar = async (ev) => {
     ev.preventDefault();
-    const nuevos = validar();
-    setErrores(nuevos);
-    if (Object.keys(nuevos).length > 0) return;
+    setEnviado(true);
+    if (Object.keys(todos).length > 0) return;
 
     // Formato que espera la API (ProductoRequest)
     const datos = {
