@@ -39,12 +39,17 @@ function ProductoForm({ existente, categorias }) {
     const e = {};
     if (!editando) {
       if (!validarObligatorio(form.codigo)) e.codigo = 'El código es obligatorio';
+      else if (form.codigo.trim().length < 3) e.codigo = 'El código debe tener al menos 3 caracteres';
       else if (form.codigo.trim().length > 10) e.codigo = 'El código admite máximo 10 caracteres';
     }
     if (!validarObligatorio(form.nombre)) e.nombre = 'El nombre es obligatorio';
+    else if (form.nombre.trim().length > 100) e.nombre = 'El nombre admite máximo 100 caracteres';
     if (!validarObligatorio(form.categoriaId)) e.categoriaId = 'Selecciona una categoría';
-    if (!validarObligatorio(form.descripcion)) e.descripcion = 'La descripción es obligatoria';
-    ['precioResidencial', 'precioComercial', 'stock', 'stockCritico'].forEach((campo) => {
+    if (form.descripcion.trim().length > 500) e.descripcion = 'La descripción admite máximo 500 caracteres';
+    if (form.stockCritico !== '' && !validarNumeroNoNegativo(form.stockCritico)) {
+      e.stockCritico = 'Ingresa un número válido (0 o mayor)';
+    }
+    ['precioResidencial', 'precioComercial', 'stock'].forEach((campo) => {
       if (!validarNumeroNoNegativo(form[campo])) e[campo] = 'Ingresa un número válido (0 o mayor)';
     });
     const desc = Number(form.descuento);
@@ -88,10 +93,10 @@ function ProductoForm({ existente, categorias }) {
         <ErrorMessage message={errorGeneral} />
         <div className="row">
           <div className="col-md-4">
-            <FormField id="codigo" label="Código" value={form.codigo} onChange={cambiar} error={errores.codigo} disabled={editando} required />
+            <FormField id="codigo" label="Código" maxLength={10} value={form.codigo} onChange={cambiar} error={errores.codigo} disabled={editando} required />
           </div>
           <div className="col-md-8">
-            <FormField id="nombre" label="Nombre" value={form.nombre} onChange={cambiar} error={errores.nombre} required />
+            <FormField id="nombre" label="Nombre" maxLength={100} value={form.nombre} onChange={cambiar} error={errores.nombre} required />
           </div>
           <div className="col-md-6">
             <FormField
@@ -108,7 +113,7 @@ function ProductoForm({ existente, categorias }) {
             <FormField id="unidad" label="Unidad" options={['Unidad', 'Kit']} value={form.unidad} onChange={cambiar} />
           </div>
         </div>
-        <FormField id="descripcion" label="Descripción" as="textarea" value={form.descripcion} onChange={cambiar} error={errores.descripcion} required />
+        <FormField id="descripcion" label="Descripción" as="textarea" value={form.descripcion} onChange={cambiar} error={errores.descripcion} maxLength={500} />
         <div className="row">
           <div className="col-md-4">
             <FormField id="precioResidencial" label="Precio residencial" type="number" min="0" value={form.precioResidencial} onChange={cambiar} error={errores.precioResidencial} required />
@@ -123,7 +128,7 @@ function ProductoForm({ existente, categorias }) {
             <FormField id="stock" label="Stock" type="number" min="0" value={form.stock} onChange={cambiar} error={errores.stock} required />
           </div>
           <div className="col-md-6">
-            <FormField id="stockCritico" label="Stock crítico" type="number" min="0" value={form.stockCritico} onChange={cambiar} error={errores.stockCritico} required />
+            <FormField id="stockCritico" label="Stock crítico" type="number" min="0" value={form.stockCritico} onChange={cambiar} error={errores.stockCritico} />
           </div>
         </div>
         <div className="d-flex gap-2">

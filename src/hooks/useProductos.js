@@ -9,7 +9,7 @@ export function filtrarProductos(productos, { texto = '', categoria = '', orden 
     const coincideTexto =
       !t ||
       p.nombre.toLowerCase().includes(t) ||
-      p.descripcion.toLowerCase().includes(t) ||
+      (p.descripcion ?? '').toLowerCase().includes(t) ||
       p.codigo.toLowerCase().includes(t);
     const coincideCategoria = !categoria || p.categoria === categoria;
     return coincideTexto && coincideCategoria;
