@@ -31,6 +31,7 @@ export function CartProvider({ children }) {
         {
           codigo: producto.codigo,
           nombre: producto.nombre,
+          imagen: producto.imagen,
           precio: precioFinal(producto),
           cantidad: Math.min(cantidad, stock),
           stock: producto.stock,
