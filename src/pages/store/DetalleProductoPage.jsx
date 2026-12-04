@@ -6,7 +6,7 @@ import Badge from '../../components/atoms/Badge.jsx';
 import { useCart } from '../../hooks/useCart.js';
 import { useProductos } from '../../hooks/useProductos.js';
 import { precioFinal } from '../../data/productosDB.js';
-import { imagenesProductos } from '../../data/data.js';
+import { rutaImagen } from '../../utils/imagenes.js';
 import { formatearPrecio } from '../../utils/formatters.js';
 
 function DetalleProductoPage() {
@@ -29,7 +29,7 @@ function DetalleProductoPage() {
   }
 
   const enOferta = (producto.descuento || 0) > 0;
-  const archivo = imagenesProductos[producto.codigo];
+  const imagen = rutaImagen(producto);
 
   const cambiarCantidad = (valor) => {
     const n = Math.max(1, Math.min(producto.stock, Number(valor) || 1));
@@ -50,9 +50,9 @@ function DetalleProductoPage() {
 
       <div className="row g-4">
         <div className="col-12 col-md-5 text-center">
-          {archivo && (
+          {imagen && (
             <img
-              src={`/img/${archivo}`}
+              src={imagen}
               alt={producto.nombre}
               className="img-fluid object-fit-contain"
               style={{ maxHeight: '350px' }}

@@ -1,17 +1,17 @@
 import Button from '../atoms/Button.jsx';
 import { formatearPrecio } from '../../utils/formatters.js';
-import { imagenesProductos } from '../../data/data.js';
+import { rutaImagen } from '../../utils/imagenes.js';
 
 // Fila de la tabla del carrito (se usa dentro de <tbody>)
 function CartItem({ item, onChangeCantidad, onRemove }) {
-  const archivo = imagenesProductos[item.codigo];
+  const imagen = rutaImagen(item);
 
   return (
     <tr>
       <td style={{ width: '70px' }}>
-        {archivo && (
+        {imagen && (
           <img
-            src={`/img/${archivo}`}
+            src={imagen}
             alt={item.nombre}
             className="img-fluid object-fit-contain"
             style={{ height: '50px' }}
