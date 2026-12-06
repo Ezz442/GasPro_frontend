@@ -79,6 +79,9 @@ function AdminUsuariosPage() {
                   </td>
                   <td>{u.comuna}</td>
                   <td className="text-end text-nowrap">
+                    <Link to={`/admin/usuarios/${u.run}`} className="btn btn-outline-info btn-sm me-1">
+                      Mostrar
+                    </Link>
                     <Link to={`/admin/usuarios/${u.run}/historial`} className="btn btn-outline-secondary btn-sm me-1">
                       Historial
                     </Link>

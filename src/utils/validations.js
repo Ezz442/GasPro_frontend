@@ -24,8 +24,33 @@ export function validarRut(valor = '') {
   return dv === esperado;
 }
 
+// Contraseña entre 4 y 10 caracteres (Anexo 1)
 export function validarClave(clave = '') {
-  return clave.length >= 6 && clave.length <= 20;
+  return clave.length >= 4 && clave.length <= 10;
+}
+
+// Texto que no supera el máximo de caracteres (vacío también es válido)
+export function validarMaximo(valor, maximo) {
+  return String(valor ?? '').trim().length <= maximo;
+}
+
+// Fecha de hoy en formato AAAA-MM-DD (hora local)
+export function hoyISO() {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
+// Fecha de nacimiento opcional: vacía es válida; si viene, debe ser real y anterior a hoy
+export function validarFechaNacimiento(fecha = '') {
+  if (!fecha) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const real = new Date(anio, mes - 1, dia);
+  const existe =
+    real.getFullYear() === anio && real.getMonth() === mes - 1 && real.getDate() === dia;
+  return existe && anio >= 1900 && fecha < hoyISO();
 }
 
 export function validarObligatorio(valor) {
