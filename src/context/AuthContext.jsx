@@ -76,11 +76,12 @@ export function AuthProvider({ children }) {
   };
 
   const registrar = async (datos) => {
-    const { run, nombre, apellidos, correo, clave, region, comuna, direccion } = datos;
+    const { run, nombre, apellidos, correo, clave, region, comuna, direccion, fechaNacimiento } = datos;
     try {
       const respuesta = await api.post(
         '/auth/registro',
-        { run, nombre, apellidos, correo, clave, region, comuna, direccion },
+        // La fecha de nacimiento es opcional: si viene vacia se envia null
+        { run, nombre, apellidos, correo, clave, region, comuna, direccion, fechaNacimiento: fechaNacimiento || null },
         { auth: false }
       );
       return { ok: true, usuario: abrirSesion(respuesta) };

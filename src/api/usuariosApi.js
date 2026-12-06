@@ -17,12 +17,13 @@ export const aUsuario = (u) => ({
   region: u.region,
   comuna: u.comuna,
   direccion: u.direccion,
+  fechaNacimiento: u.fechaNacimiento ?? '',
   tipo: TIPOS[u.rol] ?? 'Cliente',
 });
 
 // Formato que espera la API (UsuarioRequest).
 // Si la clave viene vacia no se envia: al editar significa "no cambiarla".
-const aRequest = (d) => ({
+export const aRequest = (d) => ({
   run: d.run,
   nombre: d.nombre,
   apellidos: d.apellidos,
@@ -32,6 +33,8 @@ const aRequest = (d) => ({
   region: d.region,
   comuna: d.comuna,
   direccion: d.direccion,
+  // Opcional: si viene vacia se envia null
+  fechaNacimiento: d.fechaNacimiento || null,
 });
 
 // GET /usuarios (solo Administrador)

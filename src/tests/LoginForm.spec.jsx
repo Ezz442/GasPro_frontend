@@ -42,6 +42,39 @@ describe('LoginForm', () => {
     expect(onSubmit).toHaveBeenCalledWith('ana@gmail.com', 'secreta1');
   });
 
+  it('T07 · valida en tiempo real mientras se escribe, sin presionar el botón', () => {
+    render(<LoginForm onSubmit={() => {}} />);
+    expect(screen.queryByText(/correo válido/)).toBeNull();
+
+    escribir(/Correo electrónico/, 'ana@hotmail.com');
+    expect(screen.getByText(/correo válido/)).toBeTruthy();
+
+    escribir(/Correo electrónico/, 'ana@gmail.com');
+    expect(screen.queryByText(/correo válido/)).toBeNull();
+  });
+
+  it('T07 · la contraseña debe tener entre 4 y 10 caracteres', () => {
+    const onSubmit = jasmine.createSpy('onSubmit');
+    render(<LoginForm onSubmit={onSubmit} />);
+    escribir(/Correo electrónico/, 'ana@gmail.com');
+    escribir(/Contraseña/, 'abc');
+    expect(screen.getByText('La contraseña debe tener entre 4 y 10 caracteres')).toBeTruthy();
+
+    escribir(/Contraseña/, 'clave12345x');
+    fireEvent.click(screen.getByText('Iniciar sesión'));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    escribir(/Contraseña/, 'abcd');
+    fireEvent.click(screen.getByText('Iniciar sesión'));
+    expect(onSubmit).toHaveBeenCalledWith('ana@gmail.com', 'abcd');
+  });
+
+  it('T07 · el correo admite máximo 100 caracteres', () => {
+    render(<LoginForm onSubmit={() => {}} />);
+    escribir(/Correo electrónico/, 'a'.repeat(92) + '@gmail.com');
+    expect(screen.getByText('El correo admite máximo 100 caracteres')).toBeTruthy();
+  });
+
   it('T07 · muestra el error general solo cuando se recibe (condicional)', () => {
     const { rerender } = render(<LoginForm onSubmit={() => {}} />);
     expect(screen.queryByRole('alert')).toBeNull();

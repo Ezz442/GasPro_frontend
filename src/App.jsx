@@ -36,6 +36,7 @@ import AdminCategoriasPage from './pages/admin/AdminCategoriasPage.jsx';
 import AdminCategoriaFormPage from './pages/admin/AdminCategoriaFormPage.jsx';
 import AdminUsuariosPage from './pages/admin/AdminUsuariosPage.jsx';
 import AdminUsuarioFormPage from './pages/admin/AdminUsuarioFormPage.jsx';
+import AdminUsuarioDetallePage from './pages/admin/AdminUsuarioDetallePage.jsx';
 import AdminHistorialComprasPage from './pages/admin/AdminHistorialComprasPage.jsx';
 import AdminReportesPage from './pages/admin/AdminReportesPage.jsx';
 import AdminPerfilPage from './pages/admin/AdminPerfilPage.jsx';
@@ -97,6 +98,7 @@ function App() {
           <Route path="categorias/:id/editar" element={<AdminCategoriaFormPage />} />
           <Route path="usuarios" element={<AdminUsuariosPage />} />
           <Route path="usuarios/nuevo" element={<AdminUsuarioFormPage />} />
+          <Route path="usuarios/:run" element={<AdminUsuarioDetallePage />} />
           <Route path="usuarios/:run/editar" element={<AdminUsuarioFormPage />} />
           <Route path="usuarios/:run/historial" element={<AdminHistorialComprasPage />} />
           <Route path="reportes" element={<AdminReportesPage />} />

@@ -4,6 +4,8 @@ import {
   validarClave,
   validarObligatorio,
   validarNumeroNoNegativo,
+  validarMaximo,
+  validarFechaNacimiento,
 } from '../utils/validations.js';
 
 describe('validations', () => {
@@ -29,10 +31,25 @@ describe('validations', () => {
     expect(validarRut('')).toBeFalse();
   });
 
-  it('T09 · validarClave exige entre 6 y 20 caracteres', () => {
-    expect(validarClave('abc12')).toBeFalse();
-    expect(validarClave('abc123')).toBeTrue();
-    expect(validarClave('a'.repeat(21))).toBeFalse();
+  it('T09 · validarClave exige entre 4 y 10 caracteres', () => {
+    expect(validarClave('abc')).toBeFalse();
+    expect(validarClave('abcd')).toBeTrue();
+    expect(validarClave('a'.repeat(10))).toBeTrue();
+    expect(validarClave('a'.repeat(11))).toBeFalse();
+  });
+
+  it('T09 · validarMaximo respeta el largo máximo del campo', () => {
+    expect(validarMaximo('a'.repeat(50), 50)).toBeTrue();
+    expect(validarMaximo('a'.repeat(51), 50)).toBeFalse();
+    expect(validarMaximo('', 100)).toBeTrue();
+  });
+
+  it('T09 · validarFechaNacimiento es opcional y no acepta fechas futuras ni inexistentes', () => {
+    expect(validarFechaNacimiento('')).toBeTrue();
+    expect(validarFechaNacimiento('2001-05-20')).toBeTrue();
+    expect(validarFechaNacimiento('2999-01-01')).toBeFalse();
+    expect(validarFechaNacimiento('2001-02-30')).toBeFalse();
+    expect(validarFechaNacimiento('20-05-2001')).toBeFalse();
   });
 
   it('T09 · validarObligatorio y validarNumeroNoNegativo', () => {
