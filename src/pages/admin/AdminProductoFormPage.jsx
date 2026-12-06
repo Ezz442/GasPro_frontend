@@ -18,6 +18,7 @@ const VACIO = {
   stock: '',
   stockCritico: '',
   descuento: '0',
+  imagen: '',
 };
 
 function ProductoForm({ existente, categorias }) {
@@ -52,6 +53,7 @@ function ProductoForm({ existente, categorias }) {
     ['precioResidencial', 'precioComercial', 'stock'].forEach((campo) => {
       if (!validarNumeroNoNegativo(form[campo])) e[campo] = 'Ingresa un número válido (0 o mayor)';
     });
+    if (form.imagen.trim().length > 100) e.imagen = 'La imagen admite máximo 100 caracteres';
     const desc = Number(form.descuento);
     if (!validarNumeroNoNegativo(form.descuento) || desc > 90) e.descuento = 'El descuento debe estar entre 0 y 90';
     return e;
@@ -74,7 +76,7 @@ function ProductoForm({ existente, categorias }) {
       stock: Number(form.stock),
       stockCritico: Number(form.stockCritico),
       descuento: Number(form.descuento),
-      imagen: existente?.imagen ?? null,
+      imagen: form.imagen.trim() || null,
       categoriaId: Number(form.categoriaId),
     };
 
@@ -114,6 +116,7 @@ function ProductoForm({ existente, categorias }) {
           </div>
         </div>
         <FormField id="descripcion" label="Descripción" as="textarea" value={form.descripcion} onChange={cambiar} error={errores.descripcion} maxLength={500} />
+        <FormField id="imagen" label="Imagen (nombre de archivo o URL, opcional)" placeholder="CL001.jpg" value={form.imagen} onChange={cambiar} error={errores.imagen} maxLength={100} />
         <div className="row">
           <div className="col-md-4">
             <FormField id="precioResidencial" label="Precio residencial" type="number" min="0" value={form.precioResidencial} onChange={cambiar} error={errores.precioResidencial} required />

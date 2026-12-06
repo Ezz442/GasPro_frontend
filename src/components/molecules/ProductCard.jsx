@@ -2,19 +2,19 @@ import { Link } from 'react-router-dom';
 import Button from '../atoms/Button.jsx';
 import Price from '../atoms/Price.jsx';
 import Badge from '../atoms/Badge.jsx';
-import { imagenesProductos } from '../../data/data.js';
+import { rutaImagen } from '../../utils/imagenes.js';
 import { precioFinal } from '../../data/productosDB.js';
 
 function ProductCard({ producto, onAdd }) {
-  const archivo = imagenesProductos[producto.codigo];
+  const imagen = rutaImagen(producto);
   const enOferta = (producto.descuento || 0) > 0;
   const sinStock = producto.stock <= 0;
 
   return (
     <div className="card h-100 shadow-sm">
-      {archivo ? (
+      {imagen ? (
         <img
-          src={`/img/${archivo}`}
+          src={imagen}
           alt={producto.nombre}
           className="card-img-top img-fluid object-fit-contain p-3"
           style={{ height: '180px' }}
