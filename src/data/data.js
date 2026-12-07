@@ -32,11 +32,8 @@ export const zonas = [
   { zona: 'Zona Comercial', comunas: 'Parques industriales y locales comerciales', dias: 'Lunes a Viernes', horario: '07:00 – 17:00', tiempo: 'Según agenda' },
 ];
 
-export const regiones = {
-  'Región de Ñuble': ['Chillán', 'Chillán Viejo', 'San Carlos', 'Bulnes', 'El Carmen', 'Pinto', 'San Ignacio', 'Quillón'],
-  'Región Metropolitana de Santiago': ['Santiago', 'Providencia', 'Las Condes', 'Maipú'],
-  'Región del Biobío': ['Concepción', 'Talcahuano', 'Los Ángeles'],
-};
+// Todas las regiones y comunas de Chile (ver regiones.js)
+export { regiones } from './regiones.js';
 
 // Credenciales de prueba:
 //   Administrador -> marcela.fuentes@gmail.com / admin123
